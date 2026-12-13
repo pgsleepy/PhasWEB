@@ -4,7 +4,7 @@ A Phasmophobia investigation journal for solo players and teams. Open the journa
 
 ## Run locally
 
-Use Node.js 22.18+ and npm. Run these commands from the repository root.
+Use Node.js 26.x and npm. Run these commands from the repository root.
 
 ```sh
 npm ci

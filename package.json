@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "workspaces": ["phasweb-next"],
-  "engines": { "node": ">=22.18" },
+  "engines": { "node": "26.x" },
   "scripts": {
     "dev": "npm run dev -w phasweb-next",
     "build": "npm run build -w phasweb-next",
