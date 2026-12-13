@@ -1,5 +1,5 @@
 import { useRouter } from "next/router";
-import Head from "next/head";
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
@@ -17,6 +17,9 @@ import {
 import { useJournal } from "../lib/useJournal";
 import { modes } from "../lib/journal";
 import type { Ghost } from "../lib/ghosts";
+import { Atmosphere } from "../components/Atmosphere";
+import { JournalHelp, ZeroEvidenceGuide } from "../components/InvestigationHelp";
+import { SiteHead } from "../components/SiteHead";
 import { EvidencePanel } from "../components/Evidence";
 import { Ghosts, GhostDetail } from "../components/Ghosts";
 import { TapTempo, Timers } from "../components/Tools";
@@ -50,20 +53,25 @@ function Modal({ children, close }: { children: ReactNode; close: () => void }) 
   );
 }
 
-type Panel = "room" | "settings" | "tools" | "reset" | Ghost | null;
+type Panel = "room" | "settings" | "tools" | "reset" | "thanks" | Ghost | null;
 export default function Home() {
   const router = useRouter();
   const room = useJournal();
   const { journal: j, change, view, error, setError, offline } = room;
   const [panel, setPanel] = useState<Panel>(null);
-  const [guide, setGuide] = useState(false);
+  const guide = router.pathname === "/ghost-guide";
+  const zeroGuide = router.pathname === "/zero-evidence";
+  const journal = !guide && !zeroGuide;
   const [caseNumber, setCaseNumber] = useState(0);
   const [list, setList] = useState(true);
   const [art, setArt] = useState(true);
   const [blinking, setBlinking] = useState(false);
+  const [atmosphere, setAtmosphere] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(true);
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     function sync() {
+      setReducedMotion(motion.matches);
       setBlinking(!motion.matches && localStorage.getItem("blinks") !== "false");
     }
     sync();
@@ -85,9 +93,10 @@ export default function Home() {
     if (code !== null) {
       setInvite(code.slice(0, 6).toUpperCase());
       setPanel("room");
-      void router.replace("/", undefined, { shallow: true });
+      void router.replace(router.pathname, undefined, { shallow: true });
     }
     setArt(localStorage.getItem("art") !== "false");
+    setAtmosphere(localStorage.getItem("atmosphere") !== "false");
     setList(localStorage.getItem("list") !== "false");
   }, []);
   useEffect(() => {
@@ -112,29 +121,22 @@ export default function Home() {
   );
   return (
     <div className={art ? "app" : "app noArt"}>
-      <Head>
-        <title>PhasWEB · Phasmophobia Journal</title>
-        <link rel="icon" href="/mark.svg" />
-        <meta
-          name="description"
-          content="Track evidence, identify ghosts, and investigate together with a shared Phasmophobia journal."
-        />
-      </Head>
+      <SiteHead path={guide ? "/ghost-guide" : zeroGuide ? "/zero-evidence" : "/"} />
       <header>
         <div className="shell bar">
-          <button className="brand plain" onClick={() => setGuide(false)} aria-label="PhasWEB journal">
+          <Link className="brand plain" href="/" aria-label="PhasWEB journal">
             <img alt="" src="/mark.svg" />
             Phas<span>WEB</span>
-          </button>
+          </Link>
           <nav>
-            <button className={!guide ? "active" : ""} onClick={() => setGuide(false)}>
+            <Link href="/" aria-current={journal ? "page" : undefined}>
               <BookOpen />
               Journal
-            </button>
-            <button className={guide ? "active" : ""} onClick={() => setGuide(true)}>
+            </Link>
+            <Link href="/ghost-guide" aria-current={guide ? "page" : undefined}>
               <BookMarked />
               Ghost Guide
-            </button>
+            </Link>
             <button onClick={() => setPanel("tools")}>
               <Timer />
               Tools
@@ -152,10 +154,28 @@ export default function Home() {
       </header>
       {!panel && notice}
       <div className="banner">
+        {atmosphere && !reducedMotion && <Atmosphere />}
         <div className="shell hero">
-          <h1>{guide ? "Ghost Guide" : "Investigation Journal"}</h1>
-          {guide ? (
-            <p>Watch the portraits for hunt blinks. Tap a speed to hear the footsteps.</p>
+          <h1>
+            {guide ? "Phasmophobia Ghost Guide" : zeroGuide ? "0 Sanity / 0 Evidence" : "Phasmophobia Journal"}
+          </h1>
+          {zeroGuide ? (
+            <div>
+              <button
+                className="primary"
+                onClick={() => {
+                  if (j.mode) change({ field: "mode", value: 0 });
+                  void router.push("/");
+                }}
+              >
+                <Skull />
+                {view && j.mode ? "Switch room to 0 evidence" : "Open 0 evidence journal"}
+              </button>
+            </div>
+          ) : guide ? (
+            <p>
+              Tap a speed to hear footsteps. <Link href="/zero-evidence">Playing with no evidence?</Link>
+            </p>
           ) : (
             <div className="caseActions">
               <label className="select">
@@ -191,7 +211,7 @@ export default function Home() {
         </div>
       </div>
       <main className={"shell" + (guide ? " guide" : "")}>
-        {!guide && (
+        {journal && (
           <aside key={j.mode}>
             {j.mode < 3 && (
               <a href="#results" className="jump">
@@ -202,21 +222,58 @@ export default function Home() {
             {timerPanel}
           </aside>
         )}
-        <Ghosts
-          key={String(guide) + caseNumber + j.mode}
-          {...controls}
-          detail={setPanel}
-          guide={guide}
-          art={art}
-          blinking={art && blinking}
-          toggleBlinks={toggleBlinks}
-          list={list}
-          setList={(v) => {
-            localStorage.setItem("list", String(v));
-            setList(v);
-          }}
-        />
+        {zeroGuide ? (
+          <>
+            <div className="huntTools">
+              <TapTempo />
+              {timerPanel}
+            </div>
+            <ZeroEvidenceGuide />
+          </>
+        ) : (
+          <Ghosts
+            key={String(guide) + caseNumber + j.mode}
+            {...controls}
+            detail={setPanel}
+            guide={guide}
+            art={art}
+            blinking={art && blinking}
+            toggleBlinks={toggleBlinks}
+            list={list}
+            setList={(v) => {
+              localStorage.setItem("list", String(v));
+              setList(v);
+            }}
+          />
+        )}
       </main>
+      {journal && <JournalHelp />}
+      <footer>
+        <div className="shell credits">
+          <span>
+            Made by{" "}
+            <a href="https://github.com/pgsleepy" target="_blank" rel="noopener noreferrer">
+              PGSleepy
+            </a>
+          </span>
+          <a
+            className="repoLink"
+            href="https://github.com/pgsleepy/PhasWEB"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="PhasWEB repository on GitHub"
+            title="PhasWEB repository on GitHub"
+          >
+            <img src="/github.svg" alt="" width="22" height="22" />
+          </a>
+          <small>
+            © 2023–2026 PhasWEB · Fan-made Phasmophobia companion, unaffiliated with Kinetic Games.
+          </small>
+          <button className="plain right" onClick={() => setPanel("thanks")}>
+            Special thanks
+          </button>
+        </div>
+      </footer>
       {panel && (
         <Modal
           close={() => {
@@ -225,6 +282,20 @@ export default function Home() {
           }}
         >
           {panel === "room" && <Multiplayer room={room} close={close} invite={invite} />}
+          {panel === "thanks" && (
+            <>
+              <h2>Special thanks</h2>
+              <p>
+                Thanks to <strong>edzown</strong> for the ideas and encouragement.
+              </p>
+              <h4>Early alpha testers</h4>
+              <p>
+                <strong>HeadBodyScript</strong> for supporting PhasWEB from the start,{" "}
+                <strong>NikaWarrior</strong> for ideas and corrections, and <strong>Critly</strong> for
+                testing early builds.
+              </p>
+            </>
+          )}
           {panel === "tools" && (
             <>
               <h2>Investigation tools</h2>
@@ -248,6 +319,18 @@ export default function Home() {
                   }}
                 />
                 Show ghost portraits
+              </label>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={atmosphere && !reducedMotion}
+                  disabled={reducedMotion}
+                  onChange={() => {
+                    localStorage.setItem("atmosphere", String(!atmosphere));
+                    setAtmosphere(!atmosphere);
+                  }}
+                />
+                Animate fog and orbs{reducedMotion && " (off for reduced motion)"}
               </label>
               <h4>
                 <Lightbulb />

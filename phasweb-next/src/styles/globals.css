@@ -27,6 +27,7 @@ select {
   color: inherit;
 }
 button,
+header a,
 .select,
 .search,
 .views {
@@ -59,6 +60,7 @@ button:disabled {
   cursor: default;
 }
 button:focus-visible,
+a:focus-visible,
 input:focus-visible,
 .select:focus-within {
   outline: 2px solid var(--purple);
@@ -116,7 +118,7 @@ small {
   display: block;
 }
 .plain,
-nav button {
+nav :is(a, button) {
   padding: 0;
   background: none;
   border: 0;
@@ -134,17 +136,64 @@ nav button {
 .right {
   margin-left: auto;
 }
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
 .shell {
   width: min(91%, 1392px);
-  margin: auto;
+  margin-inline: auto;
 }
 header {
   background: #111117;
   border-bottom: 1px solid #292731;
 }
+footer {
+  margin-top: auto;
+  background: #111117;
+  border-top: 1px solid #292731;
+}
+.credits {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 14px;
+  color: var(--muted);
+}
+.credits a {
+  color: var(--purple);
+  font-weight: 650;
+  text-decoration: none;
+}
+.credits a:hover {
+  text-decoration: underline;
+}
+.credits .repoLink {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+.repoLink:hover {
+  background: var(--hover);
+}
+.credits small {
+  margin-left: auto;
+  text-align: center;
+}
+.credits button:hover {
+  background: none;
+  color: var(--purple);
+}
 .bar {
   height: 72px;
   gap: 14px;
+}
+header a {
+  text-decoration: none;
+  color: inherit;
 }
 .brand,
 .brand:hover {
@@ -167,7 +216,7 @@ nav {
   margin-left: clamp(20px, 4vw, 70px);
   gap: 30px;
 }
-nav button {
+nav :is(a, button) {
   position: relative;
   color: var(--muted);
   font-size: 15px;
@@ -176,14 +225,14 @@ nav button {
   border-radius: 0;
   padding: 0 4px;
 }
-nav button:hover {
+nav :is(a, button):hover {
   background: none;
   color: white;
 }
-nav .active {
+nav [aria-current="page"] {
   color: var(--purple);
 }
-nav .active:after {
+nav [aria-current="page"]:after {
   content: "";
   position: absolute;
   bottom: -1px;
@@ -216,20 +265,98 @@ nav .active:after {
   position: relative;
   overflow: hidden;
 }
-.banner:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: url("/moonrise.webp") center 46% / cover no-repeat;
-  filter: hue-rotate(-19deg) saturate(0.92);
-  opacity: 0.88;
-}
+.banner:before,
+.atmosphere,
 .banner:after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
+  pointer-events: none;
+}
+.banner:before {
+  background: url("/moonrise.webp") center 46% / cover no-repeat;
+  filter: hue-rotate(-19deg) saturate(0.92);
+  opacity: 0.88;
+}
+.atmosphere:before,
+.atmosphere:after {
+  --tile: 640px;
+  content: "";
+  position: absolute;
+  inset: 9% calc(-1 * var(--tile)) -4% 0;
+  background: url("/mist.webp") repeat-x 0 0 / var(--tile) 100%;
+  opacity: 0.58;
+  animation: mist 44s linear infinite;
+}
+.atmosphere:after {
+  --tile: 480px;
+  top: 40%;
+  opacity: 0.76;
+  animation: mist 21s linear -9s infinite reverse;
+}
+/* Move by one seamless tile so only the transform changes. */
+@keyframes mist {
+  to {
+    transform: translateX(calc(-1 * var(--tile)));
+  }
+}
+.atmosphere i {
+  position: absolute;
+  left: 39%;
+  bottom: 8%;
+  width: 14px;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fff, #e1d6ffa8 16%, #cbb0ff42 36%, transparent 70%);
+  animation: orb 12s cubic-bezier(0.38, 0.26, 0.65, 0.76) -4s infinite;
+}
+.atmosphere i:nth-child(2) {
+  left: 49%;
+  width: 9px;
+  animation-duration: 9s;
+  animation-delay: -7s;
+}
+.atmosphere i:nth-child(3) {
+  left: 65%;
+  width: 11px;
+  animation-duration: 15s;
+  animation-delay: -2s;
+}
+.atmosphere i:nth-child(4) {
+  left: 76%;
+  width: 16px;
+  animation-duration: 13s;
+  animation-delay: -8s;
+}
+.atmosphere i:nth-child(5) {
+  left: 84%;
+  width: 10px;
+  animation-delay: -6s;
+  animation-direction: reverse;
+}
+@keyframes orb {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35% {
+    transform: translate(15px, -33px);
+    opacity: 0.86;
+  }
+  66% {
+    transform: translate(8px, -65px);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(26px, -97px);
+  }
+}
+.atmosphere:not(.drifting):before,
+.atmosphere:not(.drifting):after,
+.atmosphere:not(.drifting) i {
+  animation-play-state: paused;
+}
+.banner:after {
   background:
     linear-gradient(0deg, var(--bg), transparent 30%),
     linear-gradient(
@@ -262,6 +389,48 @@ h1 {
   margin: 0;
   max-width: 470px;
   color: #e5e2ef;
+}
+.hero a,
+.fieldTests a,
+.journalHelp a {
+  color: var(--purple);
+  text-underline-offset: 3px;
+}
+.hero a {
+  color: #eee3ff;
+}
+.huntTools,
+.fieldTests {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+.fieldTests .panel h2 {
+  margin-bottom: 12px;
+}
+.fieldTests p:last-child {
+  margin-bottom: 0;
+}
+.fieldTests b {
+  color: #f3f2f8;
+}
+.journalHelp {
+  border-top: 1px solid var(--edge);
+  padding: 28px 0 40px;
+}
+.journalHelp p {
+  max-width: 82ch;
+}
+.journalHelp summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+.journalHelp summary:hover,
+.journalHelp summary::marker {
+  color: var(--purple);
+}
+.journalHelp details p {
+  margin-top: 0;
 }
 .caseActions {
   gap: 12px;
@@ -810,6 +979,15 @@ hr {
   }
 }
 @media (max-width: 975px) {
+  .credits {
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .credits small {
+    order: 1;
+    width: 100%;
+    text-align: left;
+  }
   .resultHead {
     flex-wrap: wrap;
     height: auto;
@@ -839,7 +1017,7 @@ hr {
   nav {
     gap: 12px;
   }
-  nav button {
+  nav :is(a, button) {
     font-size: 13px;
     gap: 5px;
   }
@@ -865,7 +1043,7 @@ hr {
     justify-content: space-around;
     margin: 0;
   }
-  nav button {
+  nav :is(a, button) {
     gap: 8px;
   }
   .settings {
@@ -883,6 +1061,9 @@ hr {
     display: flex;
     flex-direction: column;
     gap: 18px;
+  }
+  .huntTools {
+    order: 1;
   }
   aside,
   .results {
@@ -932,6 +1113,9 @@ hr {
   }
 }
 @media (max-width: 620px) {
+  .atmosphere i:nth-child(-n + 3) {
+    display: none;
+  }
   .shell {
     width: 92%;
   }
@@ -1144,6 +1328,23 @@ article.chosen {
 .field {
   gap: 6px;
   align-content: center;
+}
+.guideEvidence,
+.guideEvidence > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.guideEvidence {
+  flex-wrap: wrap;
+  column-gap: 14px;
+  color: #ded9ef;
+  font-size: 13px;
+}
+.guideEvidence svg {
+  display: block;
+  width: 15px;
+  height: 15px;
 }
 .snippet {
   font-size: 14px;

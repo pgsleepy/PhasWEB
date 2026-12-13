@@ -38,16 +38,19 @@ function sightLabel(g: Ghost) {
 
 function GhostClues({ g, j }: { g: Ghost; j?: Journal }) {
   return (
-    <span className="clues">
+    <span className={j ? "clues" : "guideEvidence"}>
       {g.clues.map((k) => (
         <span className={j?.marks[k] === 1 ? "confirmed" : j?.marks[k] === -1 ? "absent" : ""} key={k}>
           <Clue id={k} />
+          {!j && evidence[k]}
         </span>
       ))}
       {g.name === "The Mimic" && (
-        <>
-          +<Clue id="orb" />
-        </>
+        <span>
+          {j && "+"}
+          <Clue id="orb" />
+          {!j && "Extra Ghost Orbs"}
+        </span>
       )}
     </span>
   );
@@ -175,7 +178,7 @@ export function Ghosts({ j, change, detail, list, setList, guide, blinking, togg
       <div className="resultHead">
         <h2>
           <GhostIcon />
-          {guide ? "Ghost guide" : "Ghosts"}
+          {guide ? "Cheat sheet" : "Ghosts"}
         </h2>
         {!guide && (
           <span className="pill" aria-live="polite">
@@ -252,8 +255,8 @@ export function Ghosts({ j, change, detail, list, setList, guide, blinking, togg
                 <Portrait g={g} blinking={blinking && !inactive} />
                 <span className="cardbody">
                   <strong>{g.name}</strong>
-                  {j.mode || guide ? (
-                    <GhostClues g={g} j={guide ? undefined : j} />
+                  {j.mode && !guide ? (
+                    <GhostClues g={g} j={j} />
                   ) : (
                     <span className="tell">{g.tell}</span>
                   )}
@@ -293,6 +296,7 @@ export function Ghosts({ j, change, detail, list, setList, guide, blinking, togg
                 </span>
               </div>
               <div className="field">
+                {guide && <GhostClues g={g} />}
                 <span className="snippet">{g.test}</span>
                 {(guide || j.mode > 0) && (
                   <span className="threshold">
